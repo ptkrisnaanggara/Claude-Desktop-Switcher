@@ -15,6 +15,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub const REPO_URL: &str = env!("CARGO_PKG_REPOSITORY");
+pub const WEBSITE_URL: &str = env!("CARGO_PKG_HOMEPAGE");
+pub const AUTHOR_NAME: &str = "Krisna Anggara";
+pub const AUTHOR_URL: &str = "https://github.com/ptkrisnaanggara";
 
 // ------------------------------------------------------------------ shared state
 
@@ -805,23 +808,71 @@ impl App {
             });
         });
 
-        ui.add_space(18.0);
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing.x = 4.0;
-            ui.label(
-                RichText::new(format!("v{}", env!("CARGO_PKG_VERSION")))
-                    .font(regular(12.0))
-                    .color(p.faint),
-            );
-            if !REPO_URL.is_empty() {
-                ui.label(RichText::new("·").color(p.faint));
-                ui.hyperlink_to(
-                    RichText::new(format!("{} {}", icon::GITHUB_LOGO, t().source))
-                        .font(regular(12.0)),
-                    REPO_URL,
+        ui.add_space(14.0);
+        theme::section(ui, t().set_about);
+        let logo = self.logo.clone();
+        card(ui, &mut |ui| {
+            ui.horizontal(|ui| {
+                if let Some(logo) = &logo {
+                    ui.add(
+                        egui::Image::new(logo)
+                            .fit_to_exact_size(Vec2::splat(38.0))
+                            .corner_radius(9.0),
+                    );
+                }
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.label(RichText::new("Claude Account Switcher").font(semibold(14.5)));
+                    ui.label(
+                        RichText::new(f(t().about_version, env!("CARGO_PKG_VERSION")))
+                            .font(regular(12.5))
+                            .color(p.muted),
+                    );
+                });
+            });
+            ui.add_space(6.0);
+            ui.add(egui::Label::new(RichText::new(t().about_body).font(regular(13.0))).wrap());
+            ui.add_space(2.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                ui.label(
+                    RichText::new(t().about_made_by)
+                        .font(regular(13.0))
+                        .color(p.muted),
                 );
-            }
+                ui.hyperlink_to(
+                    RichText::new(AUTHOR_NAME)
+                        .font(medium(13.0))
+                        .color(p.accent),
+                    AUTHOR_URL,
+                );
+            });
+            ui.add_space(4.0);
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 6.0;
+                ui.hyperlink_to(
+                    RichText::new(format!("{}  {}", icon::GLOBE_SIMPLE, t().website))
+                        .font(regular(13.0))
+                        .color(p.accent),
+                    WEBSITE_URL,
+                );
+                if !REPO_URL.is_empty() {
+                    ui.hyperlink_to(
+                        RichText::new(format!("{}  {}", icon::GITHUB_LOGO, t().source))
+                            .font(regular(13.0))
+                            .color(p.accent),
+                        REPO_URL,
+                    );
+                    ui.hyperlink_to(
+                        RichText::new(format!("{}  {}", icon::BUG, t().report_issue))
+                            .font(regular(13.0))
+                            .color(p.accent),
+                        format!("{REPO_URL}/issues"),
+                    );
+                }
+            });
         });
+        ui.add_space(10.0);
         ui.label(
             RichText::new(t().unofficial)
                 .font(regular(12.0))
@@ -928,7 +979,16 @@ impl eframe::App for App {
             .show(ui, |ui| match self.view {
                 View::Main => self.main_view(ui, p),
                 View::Settings => {
-                    egui::ScrollArea::vertical().show(ui, |ui| self.settings_view(ui, p));
+                    egui::ScrollArea::vertical().show(ui, |ui| {
+                        Frame::new()
+                            .inner_margin(Margin {
+                                left: 0,
+                                right: 10,
+                                top: 0,
+                                bottom: 4,
+                            })
+                            .show(ui, |ui| self.settings_view(ui, p));
+                    });
                 }
             });
     }

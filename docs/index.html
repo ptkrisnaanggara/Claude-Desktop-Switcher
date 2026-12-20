@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Account Switcher: switch Claude Desktop accounts from your menu bar</title>
+<meta name="description" content="A free, open-source tray app for Windows, macOS and Linux. Keep several Claude Desktop sign-ins and switch between them in one click.">
+<meta property="og:title" content="Claude Account Switcher">
+<meta property="og:description" content="Switch Claude Desktop accounts from your menu bar. Free and open source for Windows, macOS and Linux.">
+<meta property="og:image" content="https://ptkrisnaanggara.github.io/Claude-Desktop-Switcher/assets/icon.png">
+<link rel="icon" href="assets/icon.png">
+<style>
+@font-face { font-family: "Fira Sans"; font-weight: 400; font-display: swap; src: url(assets/FiraSans-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Fira Sans"; font-weight: 500; font-display: swap; src: url(assets/FiraSans-Medium.woff2) format("woff2"); }
+@font-face { font-family: "Fira Sans"; font-weight: 600; font-display: swap; src: url(assets/FiraSans-SemiBold.woff2) format("woff2"); }
+
+:root {
+  --wall: #24476b;
+  --wall-deep: #1b3956;
+  --paper: #f3f4f1;
+  --ink: #16191e;
+  --muted: #59616c;
+  --line: #d8dce1;
+  --select: #2f64e0;
+  --menu: rgba(250, 250, 251, 0.94);
+  --app: #c8613f;
+  --radius-menu: 9px;
+  --measure: 34rem;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 40px; }
+body {
+  margin: 0;
+  font: 400 17px/1.55 "Fira Sans", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--select); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--select); outline-offset: 3px; border-radius: 4px; }
+img { max-width: 100%; display: block; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; margin: 0; }
+p { margin: 0; }
+
+/* ---------- menu bar: the site's navigation ---------- */
+.menubar {
+  position: sticky; top: 0; z-index: 20;
+  height: 34px;
+  display: flex; align-items: center; gap: 4px;
+  padding: 0 10px;
+  font-size: 14px;
+  color: #1d2026;
+  background: rgba(238, 240, 243, 0.86);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+.menubar a, .menubar button {
+  color: inherit; text-decoration: none; font: inherit;
+  background: none; border: 0; cursor: pointer;
+  padding: 3px 9px; border-radius: 5px; line-height: 20px;
+}
+.menubar a:hover, .menubar button:hover { background: rgba(0, 0, 0, 0.07); }
+.menubar .app { font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.menubar .app img { width: 18px; height: 18px; border-radius: 4px; }
+.menubar .spacer { flex: 1; }
+.tray { display: flex; align-items: center; gap: 2px; }
+.tray svg { display: block; }
+.tray .ind { padding: 3px 6px; display: flex; align-items: center; }
+#tray-btn { padding: 3px 7px; display: flex; align-items: center; }
+#tray-btn[aria-expanded="true"] { background: rgba(0, 0, 0, 0.12); }
+.clock { padding: 3px 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lang { font-weight: 500; }
+
+/* ---------- hero: the desktop ---------- */
+.desk {
+  position: relative;
+  background: var(--wall);
+  color: #fff;
+  overflow: hidden;
+}
+.desk::after { /* soft horizon so the field isn't a flat slab */
+  content: ""; position: absolute; inset: auto 0 0 0; height: 45%;
+  background: linear-gradient(transparent, var(--wall-deep));
+  pointer-events: none;
+}
+.desk-inner {
+  position: relative; z-index: 1;
+  max-width: 1120px; margin: 0 auto;
+  padding: 104px 28px 120px;
+}
+.pitch h1 {
+  font-size: clamp(40px, 5.6vw, 66px);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  max-width: 13ch;
+}
+.pitch p.lede {
+  margin-top: 26px; max-width: 31rem;
+  font-size: 19px; line-height: 1.5; color: rgba(255, 255, 255, 0.82);
+}
+.cta { margin-top: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 0;
+  padding: 13px 20px; border-radius: 10px;
+  background: #fff; color: var(--ink);
+  font-weight: 600; font-size: 16px; text-decoration: none;
+  box-shadow: 0 1px 0 rgba(0,0,0,.25), 0 10px 30px -10px rgba(0,0,0,.45);
+}
+.btn:hover { background: #eef2fb; }
+.btn small { font-weight: 400; color: var(--muted); font-size: 14px; }
+.cta .alt { color: #fff; font-size: 15px; }
+.fineprint { margin-top: 18px; font-size: 14px; color: rgba(255,255,255,0.6); }
+
+/* the tray menu hangs from the icon in the menu bar */
+.menu-wrap { position: absolute; z-index: 2; top: 4px; left: var(--menu-left, auto); right: 28px; width: 268px; }
+.menu-wrap[style] { right: auto; }
+.menu {
+  font-size: 14px; color: #1b1d21;
+  background: var(--menu);
+  border-radius: var(--radius-menu);
+  padding: 5px;
+  box-shadow: 0 0 0 0.5px rgba(0,0,0,.28), 0 18px 50px -12px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.12);
+  backdrop-filter: blur(24px);
+  user-select: none;
+  transform-origin: 90% 0;
+}
+.menu[hidden] { display: none; }
+.menu button, .menu .row {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 4px 10px 4px 6px; border: 0; background: none;
+  font: inherit; color: inherit; text-align: left; border-radius: 5px; cursor: default;
+  line-height: 20px;
+}
+.menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--select); color: #fff; outline: none; }
+.menu button:disabled, .menu .row { color: #8b9097; }
+.menu .check { width: 14px; flex: none; text-align: center; font-size: 13px; }
+.menu hr { border: 0; border-top: 1px solid rgba(0,0,0,.1); margin: 5px 8px; }
+.menu-note {
+  margin-top: 14px; min-height: 22px;
+  font-size: 14px; color: rgba(255,255,255,0.78);
+}
+.menu-hint { margin-top: 6px; font-size: 13px; color: rgba(255,255,255,0.5); }
+@media (prefers-reduced-motion: no-preference) {
+  .menu.pop { animation: pop .16s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: scale(.97) translateY(-4px); } }
+}
+
+/* ---------- page sections ---------- */
+main { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+section { padding: 96px 0; border-top: 1px solid var(--line); }
+section:first-child { border-top: 0; }
+h2 { font-size: 36px; line-height: 1.1; }
+.lead { margin-top: 16px; max-width: var(--measure); color: var(--muted); font-size: 18px; }
+
+.window { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 56px; align-items: center; }
+.shots { position: relative; height: 490px; }
+.shots img {
+  position: absolute; width: 300px; height: auto; border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 24px 60px -24px rgba(20,30,50,.45);
+}
+.shots img:first-child { left: 0; top: 0; }
+.shots img:last-child { left: 190px; top: 56px; }
+.window ul { margin: 26px 0 0; padding: 0; list-style: none; max-width: var(--measure); }
+.window li { padding: 12px 0; border-top: 1px solid var(--line); }
+.window li strong { font-weight: 500; }
+
+.steps { margin: 44px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; counter-reset: s; }
+.steps li { counter-increment: s; }
+.steps li::before {
+  content: counter(s);
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  border: 1.5px solid var(--ink); font-weight: 600; font-size: 15px; margin-bottom: 18px;
+}
+.steps h3 { font-size: 19px; line-height: 1.3; }
+.steps p { margin-top: 8px; color: var(--muted); }
+.under { margin-top: 64px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.under h3 { font-size: 19px; }
+.under p { margin-top: 8px; color: var(--muted); max-width: var(--measure); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; width: 7.5rem; padding-right: 16px; }
+td code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13.5px; word-break: break-all; }
+
+.downloads { margin-top: 40px; }
+.dl { display: grid; grid-template-columns: 13rem minmax(0, 1fr) auto; gap: 8px 32px; padding: 26px 0; border-top: 1px solid var(--line); align-items: baseline; }
+.dl:last-child { border-bottom: 1px solid var(--line); }
+.dl h3 { font-size: 20px; }
+.dl .req { color: var(--muted); font-size: 15px; margin-top: 2px; }
+.dl .note { color: var(--muted); font-size: 15px; max-width: var(--measure); }
+.dl .files { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.dl .files a {
+  padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+  background: #fff; color: var(--ink); text-decoration: none; font-weight: 500; font-size: 15px; white-space: nowrap;
+}
+.dl .files a:hover { border-color: var(--select); color: var(--select); }
+.dl .files a.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.dl .files a.primary:hover { background: var(--select); border-color: var(--select); }
+.dl.mine h3::after { content: attr(data-yours); margin-left: 10px; font-size: 13px; font-weight: 500; color: var(--select); }
+.release { margin-top: 18px; font-size: 15px; color: var(--muted); }
+
+.faq { margin-top: 32px; max-width: 46rem; }
+details { border-top: 1px solid var(--line); }
+details:last-child { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; padding: 18px 0; font-weight: 500; font-size: 18px; list-style: none; display: flex; justify-content: space-between; gap: 20px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font-weight: 400; color: var(--muted); font-size: 22px; line-height: 1; }
+details[open] summary::after { content: "−"; }
+details p { padding: 0 0 20px; color: var(--muted); max-width: var(--measure); }
+
+.about { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 48px; }
+.about .who { display: flex; flex-direction: column; gap: 12px; }
+.about .who img { width: 96px; height: 96px; border-radius: 50%; background: var(--line); }
+.about .who strong { font-weight: 600; font-size: 18px; }
+.about .who a { font-size: 15px; }
+.about .text p + p { margin-top: 16px; }
+.about .text { max-width: var(--measure); }
+.about .text p:first-of-type { font-size: 20px; line-height: 1.5; }
+.about .links { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px 24px; font-weight: 500; }
+
+footer { border-top: 1px solid var(--line); }
+footer .inner { max-width: 1120px; margin: 0 auto; padding: 28px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font-size: 14px; color: var(--muted); }
+footer a { color: inherit; }
+
+@media (max-width: 880px) {
+  .desk-inner { padding: 56px 22px 72px; }
+  .menu-wrap, .menu-wrap[style] { position: relative; left: auto; right: auto; width: auto; max-width: 300px; margin: 44px 22px 0; }
+  .desk { padding-bottom: 64px; }
+  .window, .under, .about { grid-template-columns: 1fr; }
+  .shots { height: 420px; max-width: 480px; }
+  .steps { grid-template-columns: 1fr; gap: 32px; }
+  .dl { grid-template-columns: 1fr; }
+  .dl .files { justify-content: flex-start; }
+  main { padding: 0 22px; }
+  section { padding: 72px 0; }
+  .menubar .nav, .clock { display: none; }
+}
+@media (max-width: 480px) {
+  .shots img { width: 240px; }
+  .shots img:last-child { left: 90px; top: 70px; }
+  .shots { height: 420px; }
+  h2 { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+
+<nav class="menubar" aria-label="Site">
+  <a class="app" href="#top"><img src="assets/icon.png" alt="">Claude Account Switcher</a>
+  <span class="nav">
+    <a href="#download" data-i="nav_download">Download</a>
+    <a href="#how" data-i="nav_how">How it works</a>
+    <a href="#about" data-i="nav_about">About us</a>
+    <a href="https://github.com/ptkrisnaanggara/Claude-Desktop-Switcher">GitHub</a>
+  </span>
+  <span class="spacer"></span>
+  <span class="tray">
+    <button class="lang" id="lang" type="button" aria-label="Bahasa Indonesia">ID</button>
+    <span class="ind" aria-hidden="true">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.1-1.2A10.2 10.2 0 0 0 8 .5C5.3.5 2.8 1.5.9 3.4L2 4.6a8.5 8.5 0 0 1 6-2.4Zm0 3.3c1.4 0 2.7.5 3.7 1.4l1.1-1.2A7 7 0 0 0 8 3.8a7 7 0 0 0-4.8 1.9l1.1 1.2c1-.9 2.3-1.4 3.7-1.4Zm0 3.3c-.6 0-1.1.2-1.5.6L8 11l1.5-1.6c-.4-.4-.9-.6-1.5-.6Z"/></svg>
+    </span>
+    <span class="ind" aria-hidden="true">
+      <svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="15" height="8" rx="1.6" fill="currentColor"/><path d="M23 4v4c.8-.3 1.3-1.1 1.3-2S23.8 4.3 23 4Z" fill="currentColor" opacity=".45"/></svg>
+    </span>
+    <button id="tray-btn" type="button" aria-haspopup="menu" aria-expanded="true" aria-controls="tray-menu" aria-label="Claude Account Switcher menu">
+      <svg width="18" height="16" viewBox="0 0 18 16" fill="currentColor" aria-hidden="true"><circle cx="5.2" cy="6.2" r="2.2"/><path d="M1.2 14c0-2.4 1.8-4.3 4-4.3s4 1.9 4 4.3Z"/><circle cx="12.8" cy="6.2" r="2.2"/><path d="M8.8 14c0-2.4 1.8-4.3 4-4.3s4 1.9 4 4.3Z"/><path d="M6.5 1.6h4.2V.4L13 2.3l-2.3 1.9V3H6.5Z"/></svg>
+    </button>
+    <span class="clock" id="clock" aria-hidden="true"></span>
+  </span>
+</nav>
+
+<header class="desk" id="top">
+  <div class="desk-inner">
+    <div class="pitch">
+      <h1 data-i="h1">Switch Claude Desktop accounts from your menu bar.</h1>
+      <p class="lede" data-i="lede">Keep your work and personal sign-ins side by side. Pick one from the tray icon and Claude Desktop reopens as that account, without signing out.</p>
+      <div class="cta">
+        <a class="btn" id="hero-dl" href="#download"><span data-i="dl_for">Download for</span>&nbsp;<span id="hero-os">your computer</span></a>
+        <a class="alt" href="#download" data-i="other_dl">Other platforms</a>
+      </div>
+      <p class="fineprint" data-i="fine">Free and open source for Windows, macOS and Linux.</p>
+    </div>
+  </div>
+  <div class="menu-wrap">
+    <div class="menu pop" id="tray-menu" role="menu" aria-label="Accounts"></div>
+    <p class="menu-note" id="menu-note" role="status" aria-live="polite"></p>
+    <p class="menu-hint" data-i="hint">This menu works. Try picking an account.</p>
+  </div>
+</header>
+
+<main>
+  <section class="window" aria-labelledby="w-title">
+    <div>
+      <h2 id="w-title" data-i="w_title">A small window for everything else</h2>
+      <p class="lead" data-i="w_lead">The menu covers day-to-day switching. Open the window when you want to tidy up.</p>
+      <ul>
+        <li data-i="w_1"><strong>Add, rename and delete</strong> accounts right in the list.</li>
+        <li data-i="w_2"><strong>Carry over your MCP servers</strong> to the account you switch to, if you want.</li>
+        <li data-i="w_3"><strong>Start at login</strong> so the icon is always there.</li>
+        <li data-i="w_4"><strong>Light and dark</strong>, following your system. English and Bahasa Indonesia.</li>
+      </ul>
+    </div>
+    <div class="shots">
+      <img src="assets/app-light.webp" width="400" height="560" alt="The switcher window in light mode, listing the Work account in use and three others to switch to">
+      <img src="assets/app-dark.webp" width="400" height="560" alt="The same window in dark mode" loading="lazy">
+    </div>
+  </section>
+
+  <section id="how" aria-labelledby="how-title">
+    <h2 id="how-title" data-i="how_title">How it works</h2>
+    <ol class="steps">
+      <li><h3 data-i="s1_t">Name the account you're signed in to</h3><p data-i="s1_p">Open the switcher and give your current Claude Desktop account a name, like Work.</p></li>
+      <li><h3 data-i="s2_t">Add another account</h3><p data-i="s2_p">Choose Add account. Claude Desktop reopens signed out, and you sign in with the second account.</p></li>
+      <li><h3 data-i="s3_t">Switch from the menu bar</h3><p data-i="s3_p">Click the icon and pick an account. The switcher quits Claude Desktop, swaps the sign-in and opens it again.</p></li>
+    </ol>
+    <div class="under">
+      <div>
+        <h3 data-i="u_title">What happens on your computer</h3>
+        <p data-i="u_p1">Claude Desktop keeps your sign-in in its data folder. Each account you add is a copy of that folder, parked next to the original in <code>Claude-profiles</code>.</p>
+        <p data-i="u_p2">Switching renames folders on the same disk, so it takes a moment and copies nothing. If a step fails, the switcher puts everything back. It makes no network requests.</p>
+      </div>
+      <table aria-label="Claude Desktop data folders">
+        <tr><th>macOS</th><td><code>~/Library/Application Support/Claude</code></td></tr>
+        <tr><th>Windows</th><td><code>%APPDATA%\Claude</code></td></tr>
+        <tr><th>Linux</th><td><code>~/.config/Claude</code></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="download" aria-labelledby="dl-title">
+    <h2 id="dl-title" data-i="dl_title">Download</h2>
+    <p class="release" id="release" data-i="rel_loading">Latest release on GitHub.</p>
+    <div class="downloads">
+      <div class="dl" data-os="mac">
+        <div><h3>macOS</h3><p class="req" data-i="mac_req">macOS 11 or later, Apple Silicon and Intel</p></div>
+        <p class="note" data-i="mac_note">Not notarized yet. The first time, right-click the app and choose Open. Allow Automation when asked, so it can quit Claude Desktop.</p>
+        <div class="files"><a class="primary" data-asset="macos.dmg" href="https://github.com/ptkrisnaanggara/Claude-Desktop-Switcher/releases/latest">.dmg</a></div>
+      </div>
+      <div class="dl" data-os="win">
+        <div><h3>Windows</h3><p class="req" data-i="win_req">Windows 10 and 11</p></div>
+        <p class="note" data-i="win_note">Not code-signed yet. If SmartScreen appears, choose More info, then Run anyway. Installing doesn't need admin rights.</p>
+        <div class="files"><a class="primary" data-asset="windows-setup.exe" href="https://github.com/ptkrisnaanggara/Claude-Desktop-Switcher/releases/latest" data-i="win_installer">Installer</a><a data-asset="windows-portable.exe" href="https://github.com/ptkrisnaanggara/Claude-Desktop-Switcher/releases/latest" data-i="win_portable">Portable</a></div>
+      </div>
+      <div class="dl" data-os="linux">
+        <div><h3>Linux</h3><p class="req" data-i="linux_req">x86-64</p></div>
+        <p class="note" data-i="linux_note">The tray icon needs a StatusNotifierItem host, which KDE, XFCE and Cinnamon have. On GNOME, install the AppIndicator extension. Without one it runs as a normal window.</p>
+        <div class="files"><a class="primary" data-asset=".deb" href="https://github.com/ptkrisnaanggara/Claude-Desktop-Switcher/releases/latest">.deb</a><a data-asset=".tar.gz" href="https://github.com/ptkrisnaanggara/Claude-Desktop-Switcher/releases/latest">.tar.gz</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="faq-title">
+    <h2 id="faq-title" data-i="faq_title">Questions</h2>
+    <div class="faq">
+      <details><summary data-i="q1">Is this made by Anthropic?</summary><p data-i="a1">No. It's a community project and isn't made, endorsed or supported by Anthropic. It works with the Claude Desktop app you already have.</p></details>
+      <details><summary data-i="q2">Does it send my data anywhere?</summary><p data-i="a2">No. Everything stays in folders on your computer, and the switcher makes no network requests. Your sign-ins are only ever handled by Claude Desktop itself.</p></details>
+      <details><summary data-i="q3">What about my MCP servers?</summary><p data-i="a3">Each account keeps its own claude_desktop_config.json. Turn on "Carry over MCP settings" if you want the same servers on every account.</p></details>
+      <details><summary data-i="q4">Why does it need to quit Claude Desktop?</summary><p data-i="a4">Claude Desktop reads its sign-in when it starts, so the folders can only be swapped while it's closed. The switcher quits it, swaps and opens it again.</p></details>
+      <details><summary data-i="q5">How do I remove it completely?</summary><p data-i="a5">Uninstall the app as usual. Saved accounts stay in the Claude-profiles folder next to Claude Desktop's data; delete that folder to remove them too.</p></details>
+    </div>
+  </section>
+
+  <section id="about" class="about" aria-labelledby="about-title">
+    <div class="who">
+      <img src="https://github.com/ptkrisnaanggara.png?size=192" width="96" height="96" alt="" loading="lazy">
+      <strong>Krisna Anggara</strong>
+      <a href="https://github.com/ptkrisnaanggara">@ptkrisnaanggara</a>
+    </div>
+    <div class="text">
+      <h2 id="about-title" data-i="about_title">About us</h2>
+      <p style="margin-top:20px" data-i="about_p1">Claude Account Switcher is built by Krisna Anggara. It started as a small script for switching Claude Desktop accounts and grew into a tray app for Windows, macOS and Linux.</p>
+      <p data-i="about_p2">It's open source under the MIT license, so you can read every line, build it yourself or change it. It's a community project and isn't affiliated with Anthropic.</p>
+      <p data-i="about_p3">Found a bug, tried it on a setup we haven't, or want it in your language? Open an issue or send a pull request.</p>
+      <div class="links">
+        <a href="https://github.com/ptkrisnaanggara/Claude-Desktop-Switcher" data-i="l_code">Source code</a>
+        <a href="https://github.com/ptkrisnaanggara/Claude-Desktop-Switcher/issues" data-i="l_issue">Report an issue</a>
+        <a href="https://github.com/ptkrisnaanggara/Claude-Desktop-Switcher/releases" data-i="l_releases">All releases</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="inner">
+    <span data-i="foot_1">MIT license. Not affiliated with Anthropic.</span>
+    <span data-i="foot_2">Set in Fira Sans. Icons by Phosphor.</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const REPO = "ptkrisnaanggara/Claude-Desktop-Switcher";
+
+  const ID = {
+    nav_download: "Unduh", nav_how: "Cara kerja", nav_about: "Tentang kami",
+    h1: "Ganti akun Claude Desktop dari menu bar.",
+    lede: "Simpan akun kerja dan pribadi berdampingan. Pilih salah satu dari ikon di tray, dan Claude Desktop terbuka lagi dengan akun itu, tanpa logout.",
+    dl_for: "Unduh untuk", other_dl: "Platform lain",
+    fine: "Gratis dan open source untuk Windows, macOS, dan Linux.",
+    hint: "Menu ini bisa dicoba. Pilih salah satu akun.",
+    w_title: "Jendela kecil untuk urusan lainnya",
+    w_lead: "Menu sudah cukup untuk berganti akun sehari-hari. Buka jendelanya saat ingin merapikan.",
+    w_1: "<strong>Tambah, ganti nama, dan hapus</strong> akun langsung di daftar.",
+    w_2: "<strong>Bawa server MCP</strong> ke akun tujuan, kalau Anda mau.",
+    w_3: "<strong>Jalankan saat login</strong> supaya ikonnya selalu ada.",
+    w_4: "<strong>Terang dan gelap</strong>, mengikuti sistem. Bahasa Inggris dan Indonesia.",
+    how_title: "Cara kerja",
+    s1_t: "Beri nama akun yang sedang login", s1_p: "Buka switcher dan beri nama akun Claude Desktop Anda saat ini, misalnya Kerja.",
+    s2_t: "Tambah akun lain", s2_p: "Pilih Tambah akun. Claude Desktop terbuka lagi tanpa login, lalu Anda masuk dengan akun kedua.",
+    s3_t: "Ganti dari menu bar", s3_p: "Klik ikonnya dan pilih akun. Switcher menutup Claude Desktop, menukar data login, lalu membukanya lagi.",
+    u_title: "Yang terjadi di komputer Anda",
+    u_p1: "Claude Desktop menyimpan data login di folder datanya. Setiap akun yang Anda tambahkan adalah salinan folder itu, disimpan di sebelahnya dalam <code>Claude-profiles</code>.",
+    u_p2: "Berganti akun hanya mengganti nama folder di disk yang sama, jadi cepat dan tidak menyalin apa pun. Kalau ada langkah yang gagal, semuanya dikembalikan. Switcher tidak mengakses internet.",
+    dl_title: "Unduh", rel_loading: "Rilis terbaru di GitHub.",
+    mac_req: "macOS 11 atau lebih baru, Apple Silicon dan Intel",
+    mac_note: "Belum dinotarisasi. Saat pertama kali, klik kanan aplikasinya lalu pilih Open. Izinkan Automation saat diminta, supaya bisa menutup Claude Desktop.",
+    win_req: "Windows 10 dan 11",
+    win_note: "Belum ditandatangani. Jika SmartScreen muncul, pilih More info, lalu Run anyway. Instalasi tidak butuh hak admin.",
+    win_installer: "Installer", win_portable: "Portable",
+    linux_req: "x86-64",
+    linux_note: "Ikon tray butuh host StatusNotifierItem, yang sudah ada di KDE, XFCE, dan Cinnamon. Di GNOME, pasang ekstensi AppIndicator. Tanpa itu, aplikasi berjalan sebagai jendela biasa.",
+    faq_title: "Pertanyaan",
+    q1: "Apakah ini buatan Anthropic?", a1: "Bukan. Ini proyek komunitas, tidak dibuat, didukung, atau dikelola oleh Anthropic. Aplikasi ini bekerja dengan Claude Desktop yang sudah Anda pakai.",
+    q2: "Apakah data saya dikirim ke mana-mana?", a2: "Tidak. Semuanya tetap di folder di komputer Anda, dan switcher tidak mengakses internet. Data login hanya ditangani oleh Claude Desktop sendiri.",
+    q3: "Bagaimana dengan server MCP saya?", a3: "Setiap akun punya claude_desktop_config.json sendiri. Nyalakan \"Bawa pengaturan MCP\" kalau ingin server yang sama di semua akun.",
+    q4: "Kenapa Claude Desktop harus ditutup?", a4: "Claude Desktop membaca data login saat mulai, jadi folder hanya bisa ditukar ketika aplikasinya tertutup. Switcher menutupnya, menukar, lalu membukanya lagi.",
+    q5: "Bagaimana cara menghapusnya sepenuhnya?", a5: "Uninstall aplikasinya seperti biasa. Akun yang tersimpan tetap ada di folder Claude-profiles di sebelah data Claude Desktop; hapus folder itu untuk menghapusnya juga.",
+    about_title: "Tentang kami",
+    about_p1: "Claude Account Switcher dibuat oleh Krisna Anggara. Awalnya skrip kecil untuk berganti akun Claude Desktop, lalu berkembang jadi aplikasi tray untuk Windows, macOS, dan Linux.",
+    about_p2: "Kodenya open source dengan lisensi MIT, jadi Anda bisa membaca setiap barisnya, mem-build sendiri, atau mengubahnya. Ini proyek komunitas dan tidak berafiliasi dengan Anthropic.",
+    about_p3: "Menemukan bug, mencobanya di perangkat yang belum kami uji, atau ingin aplikasinya dalam bahasa Anda? Buka issue atau kirim pull request.",
+    l_code: "Kode sumber", l_issue: "Laporkan masalah", l_releases: "Semua rilis",
+    foot_1: "Lisensi MIT. Tidak berafiliasi dengan Anthropic.", foot_2: "Memakai Fira Sans. Ikon dari Phosphor."
+  };
+  const UI = {
+    en: { yours: "Your system", you: "your computer", switching: n => `Switching to ${n}…`, done: n => `Claude Desktop reopened as ${n}.`, active: n => `${n} is already in use.`,
+          add: "Add account…", manage: "Manage accounts…", quit: "Quit",
+          addNote: "Opens the window with a new account ready to name.", manageNote: "Opens the switcher window.", quitNote: "In the real app this quits the switcher. Here the menu stays.",
+          released: (v, d) => `Latest release: ${v}, ${d}.`, accounts: ["Work", "Personal", "Client ABC"] },
+    id: { yours: "Sistem Anda", you: "komputer Anda", switching: n => `Berpindah ke ${n}…`, done: n => `Claude Desktop terbuka lagi sebagai ${n}.`, active: n => `${n} sedang dipakai.`,
+          add: "Tambah akun…", manage: "Kelola akun…", quit: "Keluar",
+          addNote: "Membuka jendela dengan akun baru yang siap diberi nama.", manageNote: "Membuka jendela switcher.", quitNote: "Di aplikasi aslinya, ini menutup switcher. Di sini menunya tetap ada.",
+          released: (v, d) => `Rilis terbaru: ${v}, ${d}.`, accounts: ["Kerja", "Pribadi", "Klien ABC"] }
+  };
+
+  let lang = (localStorage.getItem("lang") || (navigator.language || "en")).toLowerCase().startsWith("id") ? "id" : "en";
+  const en = {};
+  document.querySelectorAll("[data-i]").forEach(el => en[el.dataset.i] = el.innerHTML);
+
+  // ---------- OS detection
+  const ua = navigator.userAgent;
+  const os = /Mac/.test(ua) && !/iPhone|iPad/.test(ua) ? "mac" : /Win/.test(ua) ? "win" : /Linux/.test(ua) && !/Android/.test(ua) ? "linux" : null;
+  const osName = { mac: "macOS", win: "Windows", linux: "Linux" };
+
+  // ---------- tray menu demo
+  const menu = document.getElementById("tray-menu");
+  const note = document.getElementById("menu-note");
+  const trayBtn = document.getElementById("tray-btn");
+  let active = 0, busy = null, timer;
+
+  function renderMenu() {
+    const u = UI[lang];
+    const rows = [];
+    if (busy !== null) rows.push(`<div class="row" role="presentation"><span class="check"></span>${u.switching(u.accounts[busy])}</div><hr>`);
+    u.accounts.forEach((name, i) => rows.push(
+      `<button role="menuitemradio" aria-checked="${i === active}" data-acc="${i}" ${busy !== null ? "disabled" : ""}><span class="check">${i === active ? "✓" : ""}</span>${name}</button>`));
+    rows.push(`<hr><button role="menuitem" data-act="add" ${busy !== null ? "disabled" : ""}><span class="check"></span>${u.add}</button>`);
+    rows.push(`<button role="menuitem" data-act="manage"><span class="check"></span>${u.manage}</button>`);
+    rows.push(`<hr><button role="menuitem" data-act="quit"><span class="check"></span>${u.quit}</button>`);
+    menu.innerHTML = rows.join("");
+  }
+
+  menu.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || b.disabled) return;
+    const u = UI[lang];
+    clearTimeout(timer);
+    if (b.dataset.acc !== undefined) {
+      const i = +b.dataset.acc;
+      if (i === active) { note.textContent = u.active(u.accounts[i]); return; }
+      busy = i; note.textContent = ""; renderMenu();
+      timer = setTimeout(() => { active = i; busy = null; renderMenu(); note.textContent = u.done(u.accounts[i]); }, 1300);
+    } else {
+      note.textContent = u[b.dataset.act + "Note"];
+    }
+  });
+
+  menu.addEventListener("keydown", e => {
+    const items = [...menu.querySelectorAll("button:not(:disabled)")];
+    const i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    if (e.key === "Escape") { setOpen(false); trayBtn.focus(); }
+  });
+
+  function setOpen(open) {
+    menu.hidden = !open;
+    trayBtn.setAttribute("aria-expanded", open);
+    if (open) { menu.classList.remove("pop"); void menu.offsetWidth; menu.classList.add("pop"); }
+  }
+  // Anchor the menu under the tray icon (desktop layout only).
+  const wrap = document.querySelector(".menu-wrap");
+  function place() {
+    if (matchMedia("(max-width: 880px)").matches) { wrap.removeAttribute("style"); return; }
+    const r = trayBtn.getBoundingClientRect();
+    const left = Math.min(r.left - 5, document.documentElement.clientWidth - 268 - 10);
+    wrap.style.setProperty("--menu-left", left + "px");
+  }
+  addEventListener("resize", place);
+  place();
+
+  trayBtn.addEventListener("click", () => {
+    const open = menu.hidden;
+    setOpen(open);
+    if (open) document.getElementById("top").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+
+  // ---------- language
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-i]").forEach(el => {
+      const k = el.dataset.i;
+      el.innerHTML = lang === "id" && ID[k] !== undefined ? ID[k] : en[k];
+    });
+    const btn = document.getElementById("lang");
+    btn.textContent = lang === "id" ? "EN" : "ID";
+    btn.setAttribute("aria-label", lang === "id" ? "English" : "Bahasa Indonesia");
+    document.getElementById("hero-os").textContent = os ? osName[os] : UI[lang].you;
+    document.querySelectorAll(".dl h3").forEach(h => h.dataset.yours = UI[lang].yours);
+    note.textContent = "";
+    renderMenu();
+    showRelease();
+  }
+  document.getElementById("lang").addEventListener("click", () => {
+    lang = lang === "id" ? "en" : "id";
+    try { localStorage.setItem("lang", lang); } catch (_) {}
+    applyLang();
+  });
+
+  // ---------- clock
+  function tick() {
+    const d = new Date();
+    document.getElementById("clock").textContent =
+      d.toLocaleDateString(lang === "id" ? "id-ID" : "en-GB", { weekday: "short", day: "numeric", month: "short" }) + "  " +
+      d.toLocaleTimeString(lang === "id" ? "id-ID" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+  }
+  setInterval(tick, 15000);
+
+  // ---------- downloads from the latest release
+  let release = null;
+  function showRelease() {
+    tick();
+    if (!release) return;
+    const date = new Date(release.published_at).toLocaleDateString(lang === "id" ? "id-ID" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+    document.getElementById("release").textContent = UI[lang].released(release.tag_name, date);
+  }
+  if (os) {
+    const row = document.querySelector(`.dl[data-os="${os}"]`);
+    row.classList.add("mine");
+    row.parentNode.prepend(row);
+  }
+  fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(rel => {
+      release = rel;
+      document.querySelectorAll("[data-asset]").forEach(a => {
+        const asset = rel.assets.find(x => x.name.endsWith(a.dataset.asset));
+        if (asset) a.href = asset.browser_download_url;
+      });
+      if (os) {
+        const first = document.querySelector(`.dl[data-os="${os}"] .primary`);
+        document.getElementById("hero-dl").href = first.href;
+      }
+      showRelease();
+    })
+    .catch(() => {});
+
+  applyLang();
+})();
+</script>
+</body>
+</html>

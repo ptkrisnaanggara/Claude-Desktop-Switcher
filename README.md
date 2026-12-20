@@ -6,7 +6,9 @@
 
 <p align="center">
   Switch between Claude Desktop accounts from your tray or menu bar — no signing out and back in.<br>
-  Windows · macOS · Linux · written in Rust
+  Windows · macOS · Linux · written in Rust<br>
+  <a href="https://ptkrisnaanggara.github.io/Claude-Desktop-Switcher/"><strong>Website</strong></a> ·
+  <a href="https://github.com/ptkrisnaanggara/Claude-Desktop-Switcher/releases/latest"><strong>Download</strong></a>
 </p>
 
 <p align="center">
@@ -85,6 +87,12 @@ Issues and pull requests are welcome — especially testing on different Claude 
 ## Bahasa Indonesia
 
 Aplikasi kecil untuk berganti akun Claude Desktop langsung dari ikon di tray (Windows/Linux) atau menu bar (macOS). Klik ikon → pilih akun → selesai. Untuk menambah akun, pilih **Tambah akun…**; Claude Desktop akan terbuka tanpa login, lalu masuk dengan akun baru. Bahasa antarmuka mengikuti bahasa sistem.
+
+## About
+
+Claude Account Switcher is built by [Krisna Anggara](https://github.com/ptkrisnaanggara). It started as a small script for switching Claude Desktop accounts and grew into a tray app for Windows, macOS and Linux. It's a community project and isn't affiliated with Anthropic.
+
+The website lives in [`docs/`](docs/) and is served with GitHub Pages.
 
 ## License
 

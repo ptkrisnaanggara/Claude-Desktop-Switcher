@@ -1,9 +1,10 @@
 [package]
 name = "claude-switcher"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Switch between Claude Desktop accounts from your tray or menu bar"
 repository = "https://github.com/ptkrisnaanggara/Claude-Desktop-Switcher"
+homepage = "https://ptkrisnaanggara.github.io/Claude-Desktop-Switcher/"
 readme = "README.md"
 keywords = ["claude", "tray", "account-switcher", "egui"]
 license = "MIT"

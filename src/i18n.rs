@@ -59,6 +59,12 @@ pub struct Strings {
     pub open_folder: &'static str,
     pub source: &'static str,
     pub unofficial: &'static str,
+    pub set_about: &'static str,
+    pub about_version: &'static str,
+    pub about_body: &'static str,
+    pub about_made_by: &'static str,
+    pub website: &'static str,
+    pub report_issue: &'static str,
 
     // tray
     pub tray_add: &'static str,
@@ -121,6 +127,12 @@ const ID: Strings = Strings {
     open_folder: "Buka folder",
     source: "Kode sumber",
     unofficial: "Proyek komunitas, bukan produk resmi Anthropic.",
+    set_about: "TENTANG",
+    about_version: "Versi {} · Open source, lisensi MIT",
+    about_body: "Aplikasi kecil untuk berganti akun Claude Desktop tanpa logout dan login berulang. Semua data tetap di komputer Anda.",
+    about_made_by: "Dibuat oleh",
+    website: "Situs web",
+    report_issue: "Laporkan masalah",
 
     tray_add: "Tambah akun…",
     tray_open: "Kelola akun…",
@@ -182,6 +194,12 @@ const EN: Strings = Strings {
     open_folder: "Open folder",
     source: "Source code",
     unofficial: "Community project, not an official Anthropic product.",
+    set_about: "ABOUT",
+    about_version: "Version {} · Open source, MIT license",
+    about_body: "A small app for switching Claude Desktop accounts without signing out and back in. Everything stays on your computer.",
+    about_made_by: "Made by",
+    website: "Website",
+    report_issue: "Report an issue",
 
     tray_add: "Add account…",
     tray_open: "Manage accounts…",
