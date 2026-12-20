@@ -1,17 +1,43 @@
-# Builds installers for Windows, macOS and Linux.
-# Push a tag like v0.1.0 to publish a GitHub Release, or run it manually from the Actions tab.
+# Builds installers for Windows, macOS and Linux and publishes a GitHub Release.
+#
+# To release: bump `version` in Cargo.toml and push to main. If tag v<version>
+# doesn't exist yet, this workflow builds everything, creates the tag and the
+# release. Pushing a v* tag yourself or running it from the Actions tab works too.
 name: Release
 
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths: [Cargo.toml, .github/workflows/release.yml]
     tags: ["v*"]
 
 permissions:
   contents: write
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          tag="v$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "$tag already released; building only."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
   windows:
+    needs: version
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +51,7 @@ jobs:
         with: { name: windows, path: dist/* }
 
   macos:
+    needs: version
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +62,7 @@ jobs:
         with: { name: macos, path: dist/*.dmg }
 
   linux:
+    needs: version
     # Older Ubuntu = older glibc = runs on more distros.
     runs-on: ubuntu-22.04
     steps:
@@ -46,13 +74,16 @@ jobs:
         with: { name: linux, path: dist/* }
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, macos, linux]
+    if: needs.version.outputs.release == 'true'
+    needs: [version, windows, macos, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ needs.version.outputs.tag }}
           files: dist/*
           generate_release_notes: true

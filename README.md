@@ -65,7 +65,7 @@ Packaging scripts write to `dist/`:
 | macOS | `packaging/macos/build.sh` | universal `.dmg` |
 | Linux | `packaging/linux/build-deb.sh` | `.deb` + `.tar.gz` |
 
-Pushing a `v*` tag runs the **Release** workflow, which builds all three and publishes a GitHub Release.
+To release, bump `version` in `Cargo.toml` and push to `main`: the **Release** workflow builds all three, tags `v<version>` and publishes a GitHub Release.
 
 ### Project layout
 
