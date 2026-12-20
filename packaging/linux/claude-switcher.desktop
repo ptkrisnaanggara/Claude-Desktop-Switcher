@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Claude Account Switcher
+Comment=Switch Claude Desktop accounts from the system tray
+Comment[id]=Ganti akun Claude Desktop dari system tray
+Exec=claude-switcher
+Icon=claude-switcher
+Terminal=false
+Categories=Utility;
