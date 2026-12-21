@@ -26,34 +26,36 @@ const fn hex(v: u32) -> Color32 {
     Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
 }
 
+// Warm neutrals in the spirit of the Claude apps: ivory paper, charcoal ink,
+// a clay accent, and a warm charcoal dark mode.
 pub const LIGHT: Palette = Palette {
-    bg: hex(0xF6F4F0),
+    bg: hex(0xFAF9F5),
     surface: hex(0xFFFFFF),
-    hover: hex(0xEEEAE4),
-    border: hex(0xE4DFD7),
-    text: hex(0x1E1C19),
-    muted: hex(0x6F6A63),
-    faint: hex(0xA8A29A),
-    accent: hex(0xBF5B3A),
+    hover: hex(0xF0EEE6),
+    border: hex(0xE3E0D6),
+    text: hex(0x141413),
+    muted: hex(0x6F6D66),
+    faint: hex(0xA3A097),
+    accent: hex(0xD97757),
     on_accent: hex(0xFFFFFF),
-    success: hex(0x3E8E5E),
-    warning: hex(0xB7832F),
-    danger: hex(0xC2453D),
+    success: hex(0x5A8F5E),
+    warning: hex(0xB98533),
+    danger: hex(0xBF4D43),
 };
 
 pub const DARK: Palette = Palette {
-    bg: hex(0x161514),
-    surface: hex(0x1F1E1C),
-    hover: hex(0x292825),
-    border: hex(0x312F2B),
-    text: hex(0xECE8E2),
-    muted: hex(0x9C968E),
-    faint: hex(0x67625B),
-    accent: hex(0xE0805E),
-    on_accent: hex(0x1A1410),
-    success: hex(0x63B784),
-    warning: hex(0xD9A54C),
-    danger: hex(0xE2685F),
+    bg: hex(0x262624),
+    surface: hex(0x30302E),
+    hover: hex(0x3A3A37),
+    border: hex(0x43423E),
+    text: hex(0xF5F4EE),
+    muted: hex(0xA8A59C),
+    faint: hex(0x75736C),
+    accent: hex(0xD97757),
+    on_accent: hex(0xFFFFFF),
+    success: hex(0x7DB482),
+    warning: hex(0xD6A656),
+    danger: hex(0xE0776D),
 };
 
 pub fn palette(ctx: &egui::Context) -> &'static Palette {
@@ -66,12 +68,17 @@ pub fn palette(ctx: &egui::Context) -> &'static Palette {
 
 pub const MEDIUM: &str = "medium";
 pub const SEMIBOLD: &str = "semibold";
+pub const SERIF: &str = "serif";
 
 pub fn medium(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name(MEDIUM.into()))
 }
 pub fn semibold(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name(SEMIBOLD.into()))
+}
+/// Display serif for titles and names.
+pub fn serif(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name(SERIF.into()))
 }
 pub fn regular(size: f32) -> FontId {
     FontId::proportional(size)
@@ -86,31 +93,40 @@ pub fn install(ctx: &egui::Context) {
     };
     add(
         &mut fonts,
-        "fira",
-        include_bytes!("../assets/fonts/FiraSans-Regular.ttf"),
+        "sans",
+        include_bytes!("../assets/fonts/DMSans-Regular.ttf"),
     );
     add(
         &mut fonts,
-        "fira-medium",
-        include_bytes!("../assets/fonts/FiraSans-Medium.ttf"),
+        "sans-medium",
+        include_bytes!("../assets/fonts/DMSans-Medium.ttf"),
     );
     add(
         &mut fonts,
-        "fira-semibold",
-        include_bytes!("../assets/fonts/FiraSans-SemiBold.ttf"),
+        "sans-semibold",
+        include_bytes!("../assets/fonts/DMSans-SemiBold.ttf"),
+    );
+    add(
+        &mut fonts,
+        "serif",
+        include_bytes!("../assets/fonts/Lora-Medium.ttf"),
     );
 
     let prop = fonts.families.entry(FontFamily::Proportional).or_default();
-    prop.insert(0, "fira".to_owned());
+    prop.insert(0, "sans".to_owned());
     let fallback = prop.clone();
-    for (fam, main) in [(MEDIUM, "fira-medium"), (SEMIBOLD, "fira-semibold")] {
+    for (fam, main) in [
+        (MEDIUM, "sans-medium"),
+        (SEMIBOLD, "sans-semibold"),
+        (SERIF, "serif"),
+    ] {
         let mut list = vec![main.to_owned()];
         list.extend(fallback.iter().cloned());
         fonts.families.insert(FontFamily::Name(fam.into()), list);
     }
     egui_phosphor::add_to_fonts(&mut fonts, egui_phosphor::Variant::Regular);
     // phosphor registers itself as a proportional fallback; mirror that for named families
-    for fam in [MEDIUM, SEMIBOLD] {
+    for fam in [MEDIUM, SEMIBOLD, SERIF] {
         if let Some(l) = fonts.families.get_mut(&FontFamily::Name(fam.into())) {
             l.push("phosphor".to_owned());
         }
@@ -121,8 +137,8 @@ pub fn install(ctx: &egui::Context) {
     ctx.set_visuals_of(Theme::Dark, visuals(&DARK, true));
     ctx.all_styles_mut(|s| {
         s.spacing.item_spacing = Vec2::new(8.0, 8.0);
-        s.spacing.button_padding = Vec2::new(12.0, 6.0);
-        s.spacing.interact_size.y = 30.0;
+        s.spacing.button_padding = Vec2::new(14.0, 7.0);
+        s.spacing.interact_size.y = 32.0;
         s.spacing.menu_margin = egui::Margin::same(6);
         s.text_styles.insert(egui::TextStyle::Body, regular(14.0));
         s.text_styles.insert(egui::TextStyle::Button, medium(13.5));
@@ -137,15 +153,15 @@ fn visuals(p: &Palette, dark: bool) -> egui::Visuals {
     } else {
         egui::Visuals::light()
     };
-    let r = CornerRadius::same(8);
+    let r = CornerRadius::same(9);
     v.panel_fill = p.bg;
     v.window_fill = p.surface;
     v.extreme_bg_color = p.surface;
     v.faint_bg_color = p.hover;
     v.window_stroke = Stroke::new(1.0, p.border);
-    v.window_corner_radius = CornerRadius::same(10);
-    v.menu_corner_radius = CornerRadius::same(10);
-    v.window_shadow.color = Color32::from_black_alpha(if dark { 90 } else { 28 });
+    v.window_corner_radius = CornerRadius::same(12);
+    v.menu_corner_radius = CornerRadius::same(12);
+    v.window_shadow.color = Color32::from_black_alpha(if dark { 110 } else { 22 });
     v.popup_shadow = v.window_shadow;
     v.override_text_color = Some(p.text);
     v.hyperlink_color = p.accent;
@@ -185,7 +201,7 @@ fn visuals(p: &Palette, dark: bool) -> egui::Visuals {
 
 /// Muted, distinguishable avatar colours. Picked by a stable hash of the name.
 const AVATARS: [u32; 8] = [
-    0x6F86A6, 0xB98D45, 0x9A7193, 0x5E9696, 0xB5755A, 0x7A9A5E, 0xAE6A78, 0x7C72B0,
+    0xD97757, 0x6A8FB8, 0x7F9563, 0xB3874A, 0x9B7AA8, 0x5E9792, 0xB86B6B, 0x8A7E6B,
 ];
 
 pub fn avatar_color(name: &str) -> Color32 {
@@ -275,12 +291,7 @@ pub fn toggle(ui: &mut Ui, on: &mut bool) -> Response {
 /// Small uppercase section label.
 pub fn section(ui: &mut Ui, text: &str) {
     let p = palette(ui.ctx());
-    ui.label(
-        egui::RichText::new(text)
-            .font(medium(11.0))
-            .color(p.faint)
-            .extra_letter_spacing(0.8),
-    );
+    ui.label(egui::RichText::new(text).font(medium(12.5)).color(p.muted));
 }
 
 /// Flat icon button (no frame) used in headers and rows.
@@ -315,7 +326,7 @@ pub fn primary_button(ui: &mut Ui, text: &str) -> Response {
         )
         .fill(p.accent)
         .stroke(Stroke::NONE)
-        .corner_radius(CornerRadius::same(8))
+        .corner_radius(CornerRadius::same(9))
         .min_size(Vec2::new(0.0, 30.0)),
     )
 }

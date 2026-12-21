@@ -96,4 +96,4 @@ The website lives in [`docs/`](docs/) and is served with GitHub Pages.
 
 ## License
 
-[MIT](LICENSE). Bundled fonts: Fira Sans ([OFL](assets/fonts/OFL.txt)); icons: [Phosphor](https://phosphoricons.com) (MIT).
+[MIT](LICENSE). Bundled fonts: Lora ([OFL](assets/fonts/OFL-Lora.txt)) and DM Sans ([OFL](assets/fonts/OFL-DMSans.txt)); icons: [Phosphor](https://phosphoricons.com) (MIT).

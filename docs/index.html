@@ -10,19 +10,22 @@
 <meta property="og:image" content="https://ptkrisnaanggara.github.io/Claude-Desktop-Switcher/assets/icon.png">
 <link rel="icon" href="assets/icon.png">
 <style>
-@font-face { font-family: "Fira Sans"; font-weight: 400; font-display: swap; src: url(assets/FiraSans-Regular.woff2) format("woff2"); }
-@font-face { font-family: "Fira Sans"; font-weight: 500; font-display: swap; src: url(assets/FiraSans-Medium.woff2) format("woff2"); }
-@font-face { font-family: "Fira Sans"; font-weight: 600; font-display: swap; src: url(assets/FiraSans-SemiBold.woff2) format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 400; font-display: swap; src: url(assets/DMSans-Regular.woff2) format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 500; font-display: swap; src: url(assets/DMSans-Medium.woff2) format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 600; font-display: swap; src: url(assets/DMSans-SemiBold.woff2) format("woff2"); }
+@font-face { font-family: "Lora"; font-weight: 500; font-display: swap; src: url(assets/Lora-Medium.woff2) format("woff2"); }
 
 :root {
-  --wall: #24476b;
-  --wall-deep: #1b3956;
-  --paper: #f3f4f1;
-  --ink: #16191e;
-  --muted: #59616c;
-  --line: #d8dce1;
-  --select: #2f64e0;
-  --menu: rgba(250, 250, 251, 0.94);
+  --wall: #f0eee6;
+  --wall-deep: #e6e2d6;
+  --paper: #faf9f5;
+  --ink: #141413;
+  --muted: #6f6d66;
+  --line: #e3e0d6;
+  --select: #d97757;
+  --link: #b4532f;
+  --serif: "Lora", Georgia, serif;
+  --menu: rgba(255, 255, 255, 0.97);
   --app: #c8613f;
   --radius-menu: 9px;
   --measure: 34rem;
@@ -32,16 +35,17 @@
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 40px; }
 body {
   margin: 0;
-  font: 400 17px/1.55 "Fira Sans", system-ui, sans-serif;
+  font: 400 17px/1.6 "DM Sans", system-ui, sans-serif;
   color: var(--ink);
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
 }
-a { color: var(--select); text-underline-offset: 3px; }
+a { color: var(--link); text-underline-offset: 3px; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--select); outline-offset: 3px; border-radius: 4px; }
 img { max-width: 100%; display: block; }
-h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; margin: 0; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+h1, h2 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.015em; }
 p { margin: 0; }
 
 /* ---------- menu bar: the site's navigation ---------- */
@@ -52,7 +56,7 @@ p { margin: 0; }
   padding: 0 10px;
   font-size: 14px;
   color: #1d2026;
-  background: rgba(238, 240, 243, 0.86);
+  background: rgba(250, 249, 245, 0.86);
   backdrop-filter: saturate(160%) blur(18px);
   -webkit-backdrop-filter: saturate(160%) blur(18px);
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
@@ -78,7 +82,7 @@ p { margin: 0; }
 .desk {
   position: relative;
   background: var(--wall);
-  color: #fff;
+  color: var(--ink);
   overflow: hidden;
 }
 .desk::after { /* soft horizon so the field isn't a flat slab */
@@ -93,26 +97,25 @@ p { margin: 0; }
 }
 .pitch h1 {
   font-size: clamp(40px, 5.6vw, 66px);
-  line-height: 1.02;
-  letter-spacing: -0.025em;
-  max-width: 13ch;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  max-width: 16ch;
 }
 .pitch p.lede {
   margin-top: 26px; max-width: 31rem;
-  font-size: 19px; line-height: 1.5; color: rgba(255, 255, 255, 0.82);
+  font-size: 19px; line-height: 1.55; color: var(--muted);
 }
 .cta { margin-top: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
 .btn {
   display: inline-flex; align-items: center; gap: 0;
   padding: 13px 20px; border-radius: 10px;
-  background: #fff; color: var(--ink);
-  font-weight: 600; font-size: 16px; text-decoration: none;
-  box-shadow: 0 1px 0 rgba(0,0,0,.25), 0 10px 30px -10px rgba(0,0,0,.45);
+  background: var(--ink); color: var(--paper);
+  font-weight: 500; font-size: 16px; text-decoration: none;
 }
-.btn:hover { background: #eef2fb; }
+.btn:hover { background: #2f2f2c; }
 .btn small { font-weight: 400; color: var(--muted); font-size: 14px; }
-.cta .alt { color: #fff; font-size: 15px; }
-.fineprint { margin-top: 18px; font-size: 14px; color: rgba(255,255,255,0.6); }
+.cta .alt { color: var(--ink); font-size: 15px; }
+.fineprint { margin-top: 18px; font-size: 14px; color: var(--muted); }
 
 /* the tray menu hangs from the icon in the menu bar */
 .menu-wrap { position: absolute; z-index: 2; top: 4px; left: var(--menu-left, auto); right: 28px; width: 268px; }
@@ -122,7 +125,7 @@ p { margin: 0; }
   background: var(--menu);
   border-radius: var(--radius-menu);
   padding: 5px;
-  box-shadow: 0 0 0 0.5px rgba(0,0,0,.28), 0 18px 50px -12px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.12);
+  box-shadow: 0 0 0 0.5px rgba(20,20,19,.18), 0 18px 50px -16px rgba(60,40,20,.35), 0 2px 6px rgba(20,20,19,.06);
   backdrop-filter: blur(24px);
   user-select: none;
   transform-origin: 90% 0;
@@ -140,9 +143,9 @@ p { margin: 0; }
 .menu hr { border: 0; border-top: 1px solid rgba(0,0,0,.1); margin: 5px 8px; }
 .menu-note {
   margin-top: 14px; min-height: 22px;
-  font-size: 14px; color: rgba(255,255,255,0.78);
+  font-size: 14px; color: var(--ink);
 }
-.menu-hint { margin-top: 6px; font-size: 13px; color: rgba(255,255,255,0.5); }
+.menu-hint { margin-top: 6px; font-size: 13px; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) {
   .menu.pop { animation: pop .16s ease-out; }
   @keyframes pop { from { opacity: 0; transform: scale(.97) translateY(-4px); } }
@@ -152,7 +155,7 @@ p { margin: 0; }
 main { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
 section { padding: 96px 0; border-top: 1px solid var(--line); }
 section:first-child { border-top: 0; }
-h2 { font-size: 36px; line-height: 1.1; }
+h2 { font-size: 38px; line-height: 1.12; }
 .lead { margin-top: 16px; max-width: var(--measure); color: var(--muted); font-size: 18px; }
 
 .window { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 56px; align-items: center; }
@@ -172,7 +175,7 @@ h2 { font-size: 36px; line-height: 1.1; }
 .steps li::before {
   content: counter(s);
   display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
-  border: 1.5px solid var(--ink); font-weight: 600; font-size: 15px; margin-bottom: 18px;
+  background: var(--select); color: #fff; font-weight: 600; font-size: 15px; margin-bottom: 18px;
 }
 .steps h3 { font-size: 19px; line-height: 1.3; }
 .steps p { margin-top: 8px; color: var(--muted); }
@@ -195,10 +198,10 @@ td code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font
   padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
   background: #fff; color: var(--ink); text-decoration: none; font-weight: 500; font-size: 15px; white-space: nowrap;
 }
-.dl .files a:hover { border-color: var(--select); color: var(--select); }
+.dl .files a:hover { border-color: var(--ink); }
 .dl .files a.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
-.dl .files a.primary:hover { background: var(--select); border-color: var(--select); }
-.dl.mine h3::after { content: attr(data-yours); margin-left: 10px; font-size: 13px; font-weight: 500; color: var(--select); }
+.dl .files a.primary:hover { background: #2f2f2c; border-color: #2f2f2c; }
+.dl.mine h3::after { content: attr(data-yours); margin-left: 10px; font-size: 13px; font-weight: 500; color: var(--link); }
 .release { margin-top: 18px; font-size: 15px; color: var(--muted); }
 
 .faq { margin-top: 32px; max-width: 46rem; }
@@ -217,7 +220,7 @@ details p { padding: 0 0 20px; color: var(--muted); max-width: var(--measure); }
 .about .who a { font-size: 15px; }
 .about .text p + p { margin-top: 16px; }
 .about .text { max-width: var(--measure); }
-.about .text p:first-of-type { font-size: 20px; line-height: 1.5; }
+.about .text p:first-of-type { font-family: var(--serif); font-size: 21px; line-height: 1.5; }
 .about .links { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px 24px; font-weight: 500; }
 
 footer { border-top: 1px solid var(--line); }
@@ -385,7 +388,7 @@ footer a { color: inherit; }
 <footer>
   <div class="inner">
     <span data-i="foot_1">MIT license. Not affiliated with Anthropic.</span>
-    <span data-i="foot_2">Set in Fira Sans. Icons by Phosphor.</span>
+    <span data-i="foot_2">Set in Lora and DM Sans. Icons by Phosphor.</span>
   </div>
 </footer>
 
@@ -432,7 +435,7 @@ footer a { color: inherit; }
     about_p2: "Kodenya open source dengan lisensi MIT, jadi Anda bisa membaca setiap barisnya, mem-build sendiri, atau mengubahnya. Ini proyek komunitas dan tidak berafiliasi dengan Anthropic.",
     about_p3: "Menemukan bug, mencobanya di perangkat yang belum kami uji, atau ingin aplikasinya dalam bahasa Anda? Buka issue atau kirim pull request.",
     l_code: "Kode sumber", l_issue: "Laporkan masalah", l_releases: "Semua rilis",
-    foot_1: "Lisensi MIT. Tidak berafiliasi dengan Anthropic.", foot_2: "Memakai Fira Sans. Ikon dari Phosphor."
+    foot_1: "Lisensi MIT. Tidak berafiliasi dengan Anthropic.", foot_2: "Memakai Lora dan DM Sans. Ikon dari Phosphor."
   };
   const UI = {
     en: { yours: "Your system", you: "your computer", switching: n => `Switching to ${n}…`, done: n => `Claude Desktop reopened as ${n}.`, active: n => `${n} is already in use.`,

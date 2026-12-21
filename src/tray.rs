@@ -11,7 +11,7 @@ use eframe::egui;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
-use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
+use tray_icon::{Icon, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
 #[cfg(target_os = "macos")]
 const ICON: (&[u8], u32) = (include_bytes!("../assets/tray_template_44.rgba"), 44);
@@ -107,15 +107,35 @@ pub fn create(
         .map_err(|e| eprintln!("tray unavailable: {e}"))
         .ok()?;
 
+    // Remember where the icon is, so the window can open next to it.
+    let sh = shared.clone();
+    TrayIconEvent::set_event_handler(Some(move |e: TrayIconEvent| {
+        if let TrayIconEvent::Click { rect, position, .. } = e {
+            let r = if rect.size.width > 0 {
+                (
+                    rect.position.x,
+                    rect.position.y,
+                    rect.size.width as f64,
+                    rect.size.height as f64,
+                )
+            } else {
+                (position.x, position.y, 0.0, 0.0)
+            };
+            if r.0 != 0.0 || r.1 != 0.0 {
+                sh.lock().unwrap().tray_rect = Some(r);
+            }
+        }
+    }));
+
     let ctx = ctx.clone();
     MenuEvent::set_event_handler(Some(Arc::new(move |e: MenuEvent| {
         let id = e.id.0.as_str();
         match id {
             "add" => {
                 shared.lock().unwrap().request = Some(UiRequest::Add);
-                show_window(&ctx);
+                show_near_tray(&ctx, &shared);
             }
-            "open" => show_window(&ctx),
+            "open" => show_near_tray(&ctx, &shared),
             "quit" => {
                 shared.lock().unwrap().quitting = true;
                 // Make sure the UI runs even if the window is hidden, then close.
@@ -133,6 +153,44 @@ pub fn create(
     })));
 
     Some(tray)
+}
+
+/// Show the window like a menu-bar popover: just below the icon when the bar is
+/// at the top of the screen (macOS, most Linux panels), just above it when the
+/// taskbar is at the bottom (Windows). Falls back to the system's placement.
+pub fn show_near_tray(ctx: &egui::Context, shared: &Arc<Mutex<Shared>>) {
+    let rect = shared.lock().unwrap().tray_rect;
+    if let Some((x, y, w, h)) = rect {
+        let (ppp, monitor, outer) = ctx.input(|i| {
+            let v = i.viewport();
+            (v.native_pixels_per_point, v.monitor_size, v.outer_rect)
+        });
+        let ppp = ppp.unwrap_or(1.0).max(0.5) as f64;
+        let (win_w, win_h) = outer
+            .map(|r| (r.width() as f64, r.height() as f64))
+            .unwrap_or((400.0, 590.0));
+        let (ix, iy, iw, ih) = (x / ppp, y / ppp, w / ppp, h / ppp);
+        let gap = 6.0;
+        let mut px = ix + iw / 2.0 - win_w / 2.0;
+        let bar_at_top = match monitor {
+            Some(m) => iy < m.y as f64 / 2.0,
+            None => iy < 300.0,
+        };
+        let py = if bar_at_top {
+            iy + ih + gap
+        } else {
+            iy - win_h - gap
+        };
+        if let Some(m) = monitor {
+            px = px.min(m.x as f64 - win_w - 8.0);
+        }
+        px = px.max(8.0);
+        ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(
+            px as f32,
+            py.max(0.0) as f32,
+        )));
+    }
+    show_window(ctx);
 }
 
 pub fn show_window(ctx: &egui::Context) {

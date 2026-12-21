@@ -73,6 +73,8 @@ pub struct Shared {
     pub request: Option<UiRequest>,
     pub quitting: bool,
     pub settings: Settings,
+    /// Where the tray icon was last clicked: (x, y, w, h) in physical screen pixels.
+    pub tray_rect: Option<(f64, f64, f64, f64)>,
 }
 
 /// Wake the UI, even when the window is hidden.
@@ -192,6 +194,7 @@ impl App {
             request: None,
             quitting: false,
             settings: Settings::load(&sw),
+            tray_rect: None,
         }));
         let tray = tray::create(&cc.egui_ctx, shared.clone(), sw.data_dir.clone());
         if tray.is_none() && start_hidden {
@@ -271,7 +274,7 @@ impl App {
                 if theme::icon_button(ui, icon::ARROW_LEFT, 17.0, t().cancel).clicked() {
                     self.view = View::Main;
                 }
-                ui.label(RichText::new(t().settings).font(semibold(17.0)));
+                ui.label(RichText::new(t().settings).font(theme::serif(20.0)));
             } else {
                 ui.add(
                     egui::Image::new(&logo)
@@ -281,7 +284,7 @@ impl App {
                 ui.add_space(2.0);
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
-                    ui.label(RichText::new(t().title).font(semibold(16.5)));
+                    ui.label(RichText::new(t().title).font(theme::serif(19.0)));
                     ui.label(
                         RichText::new(t().subtitle)
                             .font(regular(12.0))
@@ -343,7 +346,7 @@ impl App {
                                 (None, false) => (t().no_account_title.into(), t().no_account_sub.into(), None),
                             };
                         ui.add_space(2.0);
-                        ui.label(RichText::new(title).font(semibold(16.0)));
+                        ui.label(RichText::new(title).font(theme::serif(18.0)));
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 6.0;
                             if let Some(target) = &busy {
@@ -484,7 +487,7 @@ impl App {
             }
         }
 
-        let h = 46.0;
+        let h = 42.0;
         let (rect, resp) =
             ui.allocate_exact_size(Vec2::new(ui.available_width(), h), Sense::click());
         let more_rect = egui::Rect::from_center_size(
@@ -499,20 +502,20 @@ impl App {
 
         let painter = ui.painter();
         if hovered || menu_open {
-            painter.rect_filled(rect, CornerRadius::same(10), p.hover);
+            painter.rect_filled(rect, CornerRadius::same(9), p.hover);
         }
         theme::paint_avatar(
             ui,
-            egui::pos2(rect.left() + 8.0 + 15.0, rect.center().y),
-            15.0,
+            egui::pos2(rect.left() + 8.0 + 13.0, rect.center().y),
+            13.0,
             Some(name),
         );
         let painter = ui.painter();
         painter.text(
-            egui::pos2(rect.left() + 8.0 + 30.0 + 12.0, rect.center().y),
+            egui::pos2(rect.left() + 8.0 + 26.0 + 12.0, rect.center().y),
             Align2::LEFT_CENTER,
             name,
-            medium(14.5),
+            regular(14.5),
             if enabled { p.text } else { p.muted },
         );
         if hovered {
@@ -602,35 +605,30 @@ impl App {
             return;
         }
 
+        // A row like the Claude apps' "New chat": a clay circle with a plus, then the label.
         let (rect, resp) =
-            ui.allocate_exact_size(Vec2::new(ui.available_width(), 44.0), Sense::click());
+            ui.allocate_exact_size(Vec2::new(ui.available_width(), 42.0), Sense::click());
         let hovered = resp.hovered() && ui.is_enabled();
         let painter = ui.painter();
-        let col = if hovered { p.accent } else { p.muted };
-        let stroke = Stroke::new(
-            1.0,
-            if hovered {
-                p.accent.gamma_multiply(0.6)
-            } else {
-                p.border
-            },
-        );
-        // dashed outline
-        let r = rect.shrink(0.5);
-        let pts = [
-            r.left_top(),
-            r.right_top(),
-            r.right_bottom(),
-            r.left_bottom(),
-            r.left_top(),
-        ];
-        painter.add(egui::Shape::dashed_line(&pts, stroke, 5.0, 4.0));
+        if hovered {
+            painter.rect_filled(rect, CornerRadius::same(9), p.hover);
+        }
+        let c = egui::pos2(rect.left() + 8.0 + 13.0, rect.center().y);
+        let grow = ui.ctx().animate_bool_responsive(resp.id, hovered);
+        painter.circle_filled(c, 13.0 + grow, p.accent);
         painter.text(
-            rect.center(),
+            c,
             Align2::CENTER_CENTER,
-            format!("{}   {}", icon::PLUS, t().add_account),
-            medium(13.5),
-            col,
+            icon::PLUS,
+            regular(15.0),
+            p.on_accent,
+        );
+        painter.text(
+            egui::pos2(rect.left() + 8.0 + 26.0 + 12.0, rect.center().y),
+            Align2::LEFT_CENTER,
+            t().add_account,
+            medium(14.0),
+            if hovered { p.text } else { p.muted },
         );
         if hovered {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
